@@ -2,7 +2,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&display=swap">
 <style>
 /* One screen on black: header, address field, dial, readout, then how it works. White marks, one red for north. */
 :root {
@@ -12,7 +12,7 @@
   --line: #2C2C2A;
   --fill: #151514;
   --north: #E0574E;
-  --sans: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --sans: var(--mono);
   --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
   color-scheme: dark;
 }
@@ -59,7 +59,7 @@ input:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px 
 .dial svg.drag { cursor: grab; }
 
 .readout { display: grid; justify-items: center; gap: 6px; text-align: center; }
-.dist { font-size: 56px; font-weight: 500; letter-spacing: -0.035em; line-height: 1; font-variant-numeric: tabular-nums; }
+.dist { font-size: 52px; font-weight: 600; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
 .dest { font-size: 14px; color: var(--muted); max-width: 32ch; text-wrap: balance; }
 .say { font-size: 17px; font-weight: 500; margin-top: 10px; min-height: 1.3em; text-wrap: balance; }
 
@@ -166,7 +166,7 @@ dd { margin: 0; text-align: right; min-width: 0; overflow-wrap: anywhere; }
     g.textContent = t;
     g.setAttribute("x", 150); g.setAttribute("y", 44);
     g.setAttribute("text-anchor", "middle");
-    g.setAttribute("font-family", "Inter, Helvetica Neue, Arial, sans-serif");
+    g.setAttribute("font-family", "JetBrains Mono, ui-monospace, Menlo, monospace");
     g.setAttribute("font-size", 13); g.setAttribute("font-weight", 600);
     g.setAttribute("fill", t === "N" ? "var(--north)" : "var(--muted)");
     g.setAttribute("transform", `rotate(${d} 150 150)`);
