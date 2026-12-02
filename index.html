@@ -2,7 +2,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&display=swap">
 <style>
 /* One screen on black: header, address field, dial, readout, then how it works. White marks, one red for north. */
 :root {
@@ -13,7 +13,7 @@
   --fill: #151514;
   --north: #E0574E;
   --sans: var(--mono);
-  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --mono: "DM Mono", ui-monospace, Menlo, Consolas, monospace;
   color-scheme: dark;
 }
 html, body { height: 100%; }
@@ -33,7 +33,7 @@ body { background: var(--bg); color: var(--fg); font-family: var(--sans); -webki
 }
 
 header { display: flex; justify-content: space-between; align-items: center; }
-.mark { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.mark { font-size: 15px; font-weight: 500; letter-spacing: -0.01em; }
 
 form { display: flex; gap: 8px; }
 form label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -47,7 +47,7 @@ input {
 }
 input::placeholder { color: var(--muted); }
 button {
-  font: 600 15px var(--sans);
+  font: 500 15px var(--sans);
   color: var(--bg); background: var(--fg);
   border: 0; border-radius: 12px;
   padding: 0 20px; cursor: pointer;
@@ -63,7 +63,7 @@ input:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px 
 .dial svg.drag { cursor: grab; }
 
 .readout { display: grid; justify-items: center; gap: 6px; text-align: center; }
-.dist { font-size: 52px; font-weight: 600; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.dist { font-size: 52px; font-weight: 400; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
 .dest { font-size: 14px; color: var(--muted); max-width: 32ch; text-wrap: balance; }
 .say { font-size: 17px; font-weight: 500; margin-top: 10px; min-height: 1.3em; text-wrap: balance; }
 
@@ -209,8 +209,8 @@ details { order: 4; }
     g.textContent = t;
     g.setAttribute("x", 150); g.setAttribute("y", 44);
     g.setAttribute("text-anchor", "middle");
-    g.setAttribute("font-family", "JetBrains Mono, ui-monospace, Menlo, monospace");
-    g.setAttribute("font-size", 13); g.setAttribute("font-weight", 600);
+    g.setAttribute("font-family", "DM Mono, ui-monospace, Menlo, monospace");
+    g.setAttribute("font-size", 13); g.setAttribute("font-weight", 500);
     g.setAttribute("fill", t === "N" ? "var(--north)" : "var(--muted)");
     g.setAttribute("transform", `rotate(${d} 150 150)`);
     rose.appendChild(g);
