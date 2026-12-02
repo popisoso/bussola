@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>Bússola</title>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>Compass</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,10 +34,6 @@ body { background: var(--bg); color: var(--fg); font-family: var(--sans); -webki
 
 header { display: flex; justify-content: space-between; align-items: center; }
 .mark { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
-.mode { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
-.mode i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
-.mode.live { color: var(--fg); }
-.mode.live i { background: var(--fg); }
 
 form { display: flex; gap: 8px; }
 form label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -84,8 +80,7 @@ dd { margin: 0; text-align: right; min-width: 0; overflow-wrap: anywhere; }
 
 <div class="app">
   <header>
-    <span class="mark">Bússola</span>
-    <span class="mode" id="mode"><i></i><span id="modeText">Example</span></span>
+    <span class="mark">Compass</span>
   </header>
 
   <form id="form" autocomplete="off">
@@ -229,10 +224,6 @@ dd { margin: 0; text-align: right; min-width: 0; overflow-wrap: anywhere; }
   }
 
   function renderText(bear) {
-    const live = !S.demo;
-    $("mode").classList.toggle("live", live);
-    $("modeText").textContent = live ? "Live" : "Example";
-
     $("dest").textContent = S.dest ? S.dest.label : "–";
     const hasCompass = S.heading != null;
     const turn = bear == null || !hasCompass ? null : norm180(bear - S.heading);
