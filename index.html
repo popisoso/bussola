@@ -1,0 +1,354 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>Bússola</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* One screen on black: header, address field, dial, readout, then how it works. White marks, one red for north. */
+:root {
+  --bg: #000000;
+  --fg: #F2F2EF;
+  --muted: #8B8B86;
+  --line: #2C2C2A;
+  --fill: #151514;
+  --north: #E0574E;
+  --sans: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+
+.app {
+  box-sizing: border-box;
+  min-height: 100%;
+  max-width: 460px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-block: 20px 28px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+
+header { display: flex; justify-content: space-between; align-items: center; }
+.mark { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.mode { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.mode i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+.mode.live { color: var(--fg); }
+.mode.live i { background: var(--fg); }
+
+form { display: flex; gap: 8px; }
+form label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+input {
+  flex: 1; min-width: 0;
+  font: 400 16px/1.2 var(--sans);
+  color: var(--fg);
+  background: var(--fill);
+  border: 0; border-radius: 12px;
+  padding: 15px 16px;
+}
+input::placeholder { color: var(--muted); }
+button {
+  font: 600 15px var(--sans);
+  color: var(--bg); background: var(--fg);
+  border: 0; border-radius: 12px;
+  padding: 0 20px; cursor: pointer;
+}
+input:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+
+.dial { flex: 1; display: grid; place-items: center; min-height: 0; }
+.dial svg { width: min(100%, 46vh); max-width: 100%; aspect-ratio: 1; touch-action: none; user-select: none; }
+.dial svg.drag { cursor: grab; }
+
+.readout { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.dist { font-size: 56px; font-weight: 500; letter-spacing: -0.035em; line-height: 1; font-variant-numeric: tabular-nums; }
+.dest { font-size: 14px; color: var(--muted); max-width: 32ch; text-wrap: balance; }
+.say { font-size: 17px; font-weight: 500; margin-top: 10px; min-height: 1.3em; text-wrap: balance; }
+
+details { border-top: 1px solid var(--line); padding-top: 14px; }
+summary { font-size: 14px; color: var(--muted); cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; font-family: var(--mono); }
+details[open] summary::after { content: "−"; }
+.how { display: grid; gap: 16px; padding-top: 14px; }
+.how p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--muted); max-width: 60ch; }
+.how p b { color: var(--fg); font-weight: 500; }
+dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+dt { color: var(--muted); }
+dd { margin: 0; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="app">
+  <header>
+    <span class="mark">Bússola</span>
+    <span class="mode" id="mode"><i></i><span id="modeText">Example</span></span>
+  </header>
+
+  <form id="form" autocomplete="off">
+    <label for="addr">Where are you going?</label>
+    <input id="addr" name="addr" type="text" placeholder="Type an address" enterkeyhint="go">
+    <button type="submit">Go</button>
+  </form>
+
+  <div class="dial">
+    <svg id="svg" viewBox="0 0 300 300" aria-label="Compass pointing to your destination" role="img">
+      <circle cx="150" cy="150" r="146" fill="none" stroke="var(--line)" stroke-width="1"/>
+      <g id="rose"></g>
+      <g id="arrow">
+        <path d="M150 34 L162 150 L150 142 L138 150 Z" fill="var(--fg)"/>
+        <path d="M138 150 L150 158 L162 150 L150 212 Z" fill="var(--line)"/>
+      </g>
+      <circle cx="150" cy="150" r="4" fill="var(--bg)" stroke="var(--fg)" stroke-width="1.5"/>
+    </svg>
+  </div>
+
+  <div class="readout">
+    <div class="dist" id="dist">–</div>
+    <div class="dest" id="dest">–</div>
+    <div class="say" id="say" aria-live="polite"></div>
+  </div>
+
+  <details id="details">
+    <summary>How it works</summary>
+    <div class="how">
+      <p>A compass only needs <b>two coordinates</b> and <b>the direction your phone is facing</b>. The arrow is the angle between where you are and where you are going, minus the way you are pointing.</p>
+      <p>The address you type goes to OpenStreetMap once, a free map made by volunteers, to turn it into coordinates. After that the page sends nothing. It has no account, no ads and stores nothing.</p>
+      <p>It points in a straight line through buildings and canals. Finding the streets is up to you.</p>
+      <dl>
+        <dt>You</dt><dd id="wPos">–</dd>
+        <dt>Destination</dt><dd id="wDest">–</dd>
+        <dt>Bearing</dt><dd id="wBear">–</dd>
+        <dt>Phone facing</dt><dd id="wHead">–</dd>
+        <dt>Turn</dt><dd id="wTurn">–</dd>
+        <dt>Distance</dt><dd id="wDist">–</dd>
+        <dt>Sent online</dt><dd id="wNet">–</dd>
+      </dl>
+    </div>
+  </details>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const NS = "http://www.w3.org/2000/svg";
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Example route shown until a real address is looked up.
+  const EXAMPLE = {
+    dest: { lat: 52.0809, lon: 4.3249, label: "Den Haag Centraal" },
+    pos: { lat: 52.0763, lon: 4.3140, acc: 8 }
+  };
+
+  const S = {
+    demo: true,
+    dest: EXAMPLE.dest,
+    pos: EXAMPLE.pos,
+    heading: 20,
+    noCompass: false,
+    requests: 0,
+    locMsg: "",
+    status: ""
+  };
+
+  // ---------- Dial ----------
+  const rose = $("rose");
+  for (let d = 0; d < 360; d += 5) {
+    const major = d % 30 === 0;
+    const l = document.createElementNS(NS, "line");
+    l.setAttribute("x1", 150); l.setAttribute("x2", 150);
+    l.setAttribute("y1", 10); l.setAttribute("y2", major ? 24 : 17);
+    l.setAttribute("stroke", d === 0 ? "var(--north)" : major ? "var(--fg)" : "var(--muted)");
+    l.setAttribute("stroke-width", major ? 1.6 : 1);
+    l.setAttribute("transform", `rotate(${d} 150 150)`);
+    rose.appendChild(l);
+  }
+  [["N", 0], ["E", 90], ["S", 180], ["W", 270]].forEach(([t, d]) => {
+    const g = document.createElementNS(NS, "text");
+    g.textContent = t;
+    g.setAttribute("x", 150); g.setAttribute("y", 44);
+    g.setAttribute("text-anchor", "middle");
+    g.setAttribute("font-family", "Inter, Helvetica Neue, Arial, sans-serif");
+    g.setAttribute("font-size", 13); g.setAttribute("font-weight", 600);
+    g.setAttribute("fill", t === "N" ? "var(--north)" : "var(--muted)");
+    g.setAttribute("transform", `rotate(${d} 150 150)`);
+    rose.appendChild(g);
+  });
+
+  // ---------- Maths ----------
+  const rad = (d) => d * Math.PI / 180, deg = (r) => r * 180 / Math.PI;
+  const norm180 = (a) => ((a % 360) + 540) % 360 - 180;
+  function bearing(a, b) {
+    const φ1 = rad(a.lat), φ2 = rad(b.lat), Δλ = rad(b.lon - a.lon);
+    const y = Math.sin(Δλ) * Math.cos(φ2);
+    const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
+    return (deg(Math.atan2(y, x)) + 360) % 360;
+  }
+  function distance(a, b) {
+    const R = 6371000, dφ = rad(b.lat - a.lat), dλ = rad(b.lon - a.lon);
+    const h = Math.sin(dφ / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dλ / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  function fmtDist(m) {
+    if (m < 1000) return Math.max(10, Math.round(m / 10) * 10) + " m";
+    if (m < 100000) return (m / 1000).toFixed(1) + " km";
+    return Math.round(m / 1000).toLocaleString() + " km";
+  }
+  const fmtCoord = (p) => p.lat.toFixed(5) + ", " + p.lon.toFixed(5);
+
+  function sayLine(dist, turn) {
+    if (dist < 25) return "You're there. Look up from your phone.";
+    if (turn === null) return "No compass here, so the arrow is drawn from north.";
+    const a = Math.abs(turn), side = turn > 0 ? "right" : "left";
+    if (a <= 15) return "Straight ahead.";
+    if (a <= 60) return "Bear " + side + ".";
+    if (a <= 135) return "Turn " + side + ".";
+    return "You're walking away from it.";
+  }
+
+  // ---------- Render loop ----------
+  let shownRose = 0, shownArrow = 0, lastText = 0;
+  function frame(t) {
+    if (S.demo && !dragging && !reduce) S.heading = 20 + 40 * Math.sin(t / 2600);
+
+    const head = S.heading == null ? 0 : S.heading;
+    const bear = S.pos && S.dest ? bearing(S.pos, S.dest) : null;
+    const arrowTarget = bear == null ? 0 : bear - head;
+
+    shownRose += norm180(-head - shownRose) * 0.18;
+    shownArrow += norm180(arrowTarget - shownArrow) * 0.18;
+    $("rose").setAttribute("transform", `rotate(${shownRose} 150 150)`);
+    $("arrow").setAttribute("transform", `rotate(${shownArrow} 150 150)`);
+    $("arrow").style.opacity = bear == null ? 0.25 : 1;
+
+    if (t - lastText > 120) { lastText = t; renderText(bear); }
+    requestAnimationFrame(frame);
+  }
+
+  function renderText(bear) {
+    const live = !S.demo;
+    $("mode").classList.toggle("live", live);
+    $("modeText").textContent = live ? "Live" : "Example";
+
+    $("dest").textContent = S.dest ? S.dest.label : "–";
+    const hasCompass = S.heading != null;
+    const turn = bear == null || !hasCompass ? null : norm180(bear - S.heading);
+
+    if (S.status) {
+      $("dist").textContent = "–";
+      $("say").textContent = S.status;
+    } else if (bear == null) {
+      $("dist").textContent = "–";
+      $("say").textContent = S.locMsg || "Waiting for your location.";
+    } else {
+      const d = distance(S.pos, S.dest);
+      $("dist").textContent = fmtDist(d);
+      $("say").textContent = sayLine(d, turn);
+    }
+
+    $("wPos").textContent = S.pos ? fmtCoord(S.pos) + (S.pos.acc ? "  ±" + Math.round(S.pos.acc) + " m" : "") : "–";
+    $("wDest").textContent = S.dest ? fmtCoord(S.dest) : "–";
+    $("wBear").textContent = bear == null ? "–" : Math.round(bear) + "°";
+    $("wHead").textContent = hasCompass ? Math.round((S.heading + 360) % 360) + "°" : "No compass";
+    $("wTurn").textContent = turn == null ? "–" : Math.abs(Math.round(turn)) + "° " + (turn >= 0 ? "right" : "left");
+    $("wDist").textContent = bear == null ? "–" : Math.round(distance(S.pos, S.dest)).toLocaleString() + " m";
+    $("wNet").textContent = S.demo ? "Nothing (example)" : S.requests === 1 ? "1 address lookup" : S.requests + " address lookups";
+  }
+
+  // ---------- Example: drag the dial to turn the "phone" ----------
+  let dragging = false, dragX = 0, dragHead = 0;
+  const svg = $("svg");
+  svg.classList.add("drag");
+  svg.addEventListener("pointerdown", (e) => {
+    if (!S.demo) return;
+    dragging = true; dragX = e.clientX; dragHead = S.heading;
+    svg.setPointerCapture(e.pointerId);
+  });
+  svg.addEventListener("pointermove", (e) => {
+    if (dragging) S.heading = dragHead - (e.clientX - dragX) * 0.6;
+  });
+  const endDrag = () => { dragging = false; };
+  svg.addEventListener("pointerup", endDrag);
+  svg.addEventListener("pointercancel", endDrag);
+
+  // ---------- Sensors ----------
+  let compassStarted = false;
+  function setHeading(h) {
+    const screenAngle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    S.heading = (h + screenAngle + 360) % 360;
+    S.noCompass = false;
+  }
+  function listenCompass() {
+    if (compassStarted) return;
+    compassStarted = true;
+    window.addEventListener("deviceorientationabsolute", (e) => {
+      if (e.alpha != null) setHeading(360 - e.alpha);
+    }, true);
+    window.addEventListener("deviceorientation", (e) => {
+      if (typeof e.webkitCompassHeading === "number") setHeading(e.webkitCompassHeading);
+    }, true);
+    setTimeout(() => { if (!S.demo && S.heading == null) S.noCompass = true; }, 3000);
+  }
+  function startCompass() {
+    S.heading = null;
+    const DOE = window.DeviceOrientationEvent;
+    if (DOE && typeof DOE.requestPermission === "function") {
+      DOE.requestPermission().then((s) => { if (s === "granted") listenCompass(); }).catch(() => {});
+    } else {
+      listenCompass();
+    }
+  }
+
+  let watchId = null;
+  function startLocation() {
+    S.pos = null;
+    if (!("geolocation" in navigator)) { S.locMsg = "This device can't share its location."; return; }
+    if (watchId != null) navigator.geolocation.clearWatch(watchId);
+    watchId = navigator.geolocation.watchPosition(
+      (p) => { S.pos = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }; S.locMsg = ""; },
+      () => { S.locMsg = "Location is off. Allow location for this page to use the compass."; },
+      { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 }
+    );
+  }
+
+  // ---------- Address lookup (OpenStreetMap Nominatim) ----------
+  function shortLabel(name) {
+    return String(name).split(",").slice(0, 3).map((s) => s.trim()).join(", ");
+  }
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const q = $("addr").value.trim();
+    if (!q) return;
+    $("addr").blur();
+
+    // Both permission asks must start inside the tap.
+    S.demo = false;
+    startCompass();
+    startLocation();
+    S.dest = null;
+    S.status = "Looking up the address…";
+
+    try {
+      S.requests++;
+      const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=" + encodeURIComponent(q);
+      const r = await fetch(url, { headers: { "Accept-Language": navigator.language || "en" } });
+      if (!r.ok) throw new Error("http " + r.status);
+      const j = await r.json();
+      if (!Array.isArray(j) || !j.length) {
+        S.status = "OpenStreetMap doesn't know that address. Try adding the city.";
+        return;
+      }
+      S.dest = { lat: +j[0].lat, lon: +j[0].lon, label: shortLabel(j[0].display_name) };
+      S.status = "";
+    } catch (err) {
+      S.status = "The address lookup didn't go through. Check your connection and try again.";
+    }
+  });
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body></html>
