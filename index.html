@@ -1,9 +1,11 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>Compass</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&display=swap">
+<link rel="preload" href="fonts/dm-mono-400.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* DM Mono is served from this repo (fonts/, SIL Open Font License), so the page never contacts Google. */
+@font-face { font-family: "DM Mono"; font-style: normal; font-weight: 300; font-display: swap; src: url("fonts/dm-mono-300.woff2") format("woff2"); }
+@font-face { font-family: "DM Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/dm-mono-400.woff2") format("woff2"); }
+@font-face { font-family: "DM Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("fonts/dm-mono-500.woff2") format("woff2"); }
 /* One screen on black: header, address field, dial, readout, then how it works. White marks, one red for north. */
 :root {
   --bg: #000000;
@@ -152,7 +154,7 @@ details { order: 4; }
     <summary>How it works</summary>
     <div class="how">
       <p>A compass only needs <b>two coordinates</b> and <b>the direction your phone is facing</b>. The arrow is the angle between where you are and where you are going, minus the way you are pointing.</p>
-      <p>The address you type goes to OpenStreetMap, a free map made by volunteers, to turn it into coordinates. It also sends a rough box of about 50 km around you, so a street name that exists in many towns resolves to the one nearest you. After that the page sends nothing. It has no account, no ads and stores nothing.</p>
+      <p>The address you type goes to OpenStreetMap, a free map made by volunteers, to turn it into coordinates. It also sends a rough box of about 50 km around you, so a street name that exists in many towns resolves to the one nearest you. After that the page sends nothing. It has no account, no ads and stores nothing. Its font comes with the page, so opening it contacts no other company.</p>
       <p>It points in a straight line through buildings and canals. Finding the streets is up to you.</p>
       <p>Spoken directions use the voice built into your phone and work offline. Saying the address uses your browser's speech recognition, which on most phones sends your voice to Apple or Google. Typing avoids that.</p>
       <dl>
