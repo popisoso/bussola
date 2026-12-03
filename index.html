@@ -183,7 +183,13 @@ details { order: 4; }
     pos: { lat: 52.0763, lon: 4.3140, acc: 8 }
   };
 
-  const S = {
+  // The screen is only redrawn when something changes. Every change to S wakes the drawing
+  // loop, which runs until the arrow has settled and then stops, so a still phone draws nothing.
+  let framePending = false;
+  function wake() {
+    if (!framePending) { framePending = true; requestAnimationFrame(frame); }
+  }
+  const S = new Proxy({
     demo: true,
     dest: EXAMPLE.dest,
     pos: EXAMPLE.pos,
@@ -192,7 +198,7 @@ details { order: 4; }
     requests: 0,
     locMsg: "",
     status: ""
-  };
+  }, { set(o, k, v) { o[k] = v; wake(); return true; } });
 
   // ---------- Dial ----------
   const rose = $("rose");
@@ -250,22 +256,24 @@ details { order: 4; }
   }
 
   // ---------- Render loop ----------
-  let shownRose = 0, shownArrow = 0, lastText = 0;
+  let shownRose = 0, shownArrow = 0, lastText = -1e9;
   function frame(t) {
-    if (S.demo && !dragging && !reduce) S.heading = 20 + 40 * Math.sin(t / 2600);
-
+    framePending = false;
     const head = S.heading == null ? 0 : S.heading;
     const bear = S.pos && S.dest ? bearing(S.pos, S.dest) : null;
     const arrowTarget = bear == null ? 0 : bear - head;
 
-    shownRose += norm180(-head - shownRose) * 0.18;
-    shownArrow += norm180(arrowTarget - shownArrow) * 0.18;
+    // Ease towards the target, then snap once the gap is too small to see.
+    const dRose = norm180(-head - shownRose), dArrow = norm180(arrowTarget - shownArrow);
+    const settled = reduce || (Math.abs(dRose) < 0.1 && Math.abs(dArrow) < 0.1);
+    shownRose += settled ? dRose : dRose * 0.18;
+    shownArrow += settled ? dArrow : dArrow * 0.18;
     $("rose").setAttribute("transform", `rotate(${shownRose} 150 150)`);
     $("arrow").setAttribute("transform", `rotate(${shownArrow} 150 150)`);
     $("arrow").style.opacity = bear == null ? 0.25 : 1;
 
-    if (t - lastText > 120) { lastText = t; renderText(bear); }
-    requestAnimationFrame(frame);
+    if (settled || t - lastText > 120) { lastText = t; renderText(bear); }
+    if (!settled) wake();
   }
 
   function renderText(bear) {
@@ -316,8 +324,12 @@ details { order: 4; }
   let compassStarted = false;
   function setHeading(h) {
     const screenAngle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
-    S.heading = (h + screenAngle + 360) % 360;
-    S.noCompass = false;
+    const next = (h + screenAngle + 360) % 360;
+    // The sensor reports many times a second and jitters a little even when the phone is still.
+    // Changes under half a degree are ignored, so a phone lying on a table does not redraw.
+    if (S.heading != null && Math.abs(norm180(next - S.heading)) < 0.5) return;
+    S.heading = next;
+    if (S.noCompass) S.noCompass = false;
   }
   function listenCompass() {
     if (compassStarted) return;
@@ -460,6 +472,8 @@ details { order: 4; }
     }
   }
   if (!synth) voiceBtn.hidden = true;
+  // With voice on, check every few seconds so the distance is repeated even when standing still.
+  setInterval(() => { if (speakOn && !S.demo) wake(); }, 5000);
   voiceBtn.addEventListener("click", () => {
     speakOn = !speakOn;
     voiceBtn.classList.toggle("on", speakOn);
@@ -508,7 +522,7 @@ details { order: 4; }
   });
 
   if (matchMedia("(min-width: 900px)").matches) $("details").open = true;
-  requestAnimationFrame(frame);
+  wake();
 })();
 </script>
 </body></html>
