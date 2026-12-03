@@ -152,7 +152,7 @@ details { order: 4; }
     <summary>How it works</summary>
     <div class="how">
       <p>A compass only needs <b>two coordinates</b> and <b>the direction your phone is facing</b>. The arrow is the angle between where you are and where you are going, minus the way you are pointing.</p>
-      <p>The address you type goes to OpenStreetMap once, a free map made by volunteers, to turn it into coordinates. After that the page sends nothing. It has no account, no ads and stores nothing.</p>
+      <p>The address you type goes to OpenStreetMap, a free map made by volunteers, to turn it into coordinates. It also sends a rough box of about 50 km around you, so a street name that exists in many towns resolves to the one nearest you. After that the page sends nothing. It has no account, no ads and stores nothing.</p>
       <p>It points in a straight line through buildings and canals. Finding the streets is up to you.</p>
       <p>Spoken directions use the voice built into your phone and work offline. Saying the address uses your browser's speech recognition, which on most phones sends your voice to Apple or Google. Typing avoids that.</p>
       <dl>
@@ -357,6 +357,50 @@ details { order: 4; }
   function shortLabel(name) {
     return String(name).split(",").slice(0, 3).map((s) => s.trim()).join(", ");
   }
+  // "Torenstraat 100, Den Haag" instead of OpenStreetMap's long display name.
+  function placeLabel(p) {
+    const a = p.address || {};
+    const street = [a.road || a.pedestrian || a.footway, a.house_number].filter(Boolean).join(" ");
+    const town = a.city || a.town || a.village || a.municipality || "";
+    const first = p.name && p.name !== a.road ? p.name : street;
+    const parts = [...new Set([first, town].filter(Boolean))];
+    return parts.length ? parts.join(", ") : shortLabel(p.display_name);
+  }
+  function waitForPosition(ms) {
+    return new Promise((resolve) => {
+      const t0 = performance.now();
+      const tick = () => {
+        if (S.pos || performance.now() - t0 > ms) resolve(S.pos);
+        else setTimeout(tick, 200);
+      };
+      tick();
+    });
+  }
+  // Search within about 25 km of you first and take the closest match. Only if nothing is
+  // found nearby does it search everywhere.
+  async function lookup(q, near) {
+    const base = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=10&q=" + encodeURIComponent(q);
+    const get = async (url) => {
+      S.requests++;
+      const r = await fetch(url, { headers: { "Accept-Language": navigator.language || "en" } });
+      if (!r.ok) throw new Error("http " + r.status);
+      const j = await r.json();
+      return Array.isArray(j) ? j : [];
+    };
+    let results = [];
+    if (near) {
+      const d = 0.25;
+      const box = [near.lon - d, near.lat + d, near.lon + d, near.lat - d].map((n) => n.toFixed(4)).join(",");
+      results = await get(base + "&viewbox=" + box + "&bounded=1");
+    }
+    if (!results.length) results = await get(base);
+    if (!results.length) return null;
+    if (near) {
+      const dist = (p) => distance(near, { lat: +p.lat, lon: +p.lon });
+      results.sort((a, b) => dist(a) - dist(b));
+    }
+    return results[0];
+  }
   $("form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const q = $("addr").value.trim();
@@ -369,19 +413,18 @@ details { order: 4; }
     askCompass();
     startLocation();
     S.dest = null;
-    S.status = "Looking up the address…";
+    S.status = "Finding where you are…";
 
     try {
-      S.requests++;
-      const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=" + encodeURIComponent(q);
-      const r = await fetch(url, { headers: { "Accept-Language": navigator.language || "en" } });
-      if (!r.ok) throw new Error("http " + r.status);
-      const j = await r.json();
-      if (!Array.isArray(j) || !j.length) {
+      // Wait briefly for a position so the lookup can prefer places near you.
+      const near = await waitForPosition(10000);
+      S.status = "Looking up the address…";
+      const hit = await lookup(q, near);
+      if (!hit) {
         S.status = "OpenStreetMap doesn't know that address. Try adding the city.";
         return;
       }
-      S.dest = { lat: +j[0].lat, lon: +j[0].lon, label: shortLabel(j[0].display_name) };
+      S.dest = { lat: +hit.lat, lon: +hit.lon, label: placeLabel(hit) };
       S.status = "";
       if (speakOn) { speak("Heading to " + S.dest.label + "."); lastSpoken = ""; lastSpokeAt = performance.now(); }
     } catch (err) {
